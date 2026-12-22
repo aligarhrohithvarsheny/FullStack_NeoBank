@@ -1,1 +1,10 @@
-springapp/heap-dump.hprof
+# Java heap dumps
+*.hprof
+
+# Firebase debug logs
+**/firebase-debug.log
+
+# Environment files
+.env
+.env.*
+!.env.example
