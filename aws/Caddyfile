@@ -1,0 +1,13 @@
+{$NEOBANK_DOMAIN} {
+    encode zstd gzip
+
+    # Forward API requests and WebSocket upgrades to Spring Boot.
+    handle /api/* {
+        reverse_proxy backend:8080
+    }
+
+    # Angular SSR handles all remaining routes.
+    handle {
+        reverse_proxy frontend:4000
+    }
+}
