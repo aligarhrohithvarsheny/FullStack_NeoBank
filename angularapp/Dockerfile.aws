@@ -1,0 +1,27 @@
+# Build Angular SSR from source; do not depend on a locally generated dist/ folder.
+FROM node:20-alpine AS build
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+ARG BACKEND_API_URL
+ENV BACKEND_API_URL=${BACKEND_API_URL}
+
+# replace-env.js requires BACKEND_API_URL to be a non-local URL.
+RUN test -n "$BACKEND_API_URL" && npm run build:prod
+
+# Runtime image contains production dependencies and the generated SSR output only.
+FROM node:20-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=4000
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+COPY --from=build /app/dist/angularapp ./dist/angularapp
+
+EXPOSE 4000
+CMD ["node", "dist/angularapp/server/server.mjs"]
