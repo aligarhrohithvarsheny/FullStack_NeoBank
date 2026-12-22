@@ -1,0 +1,61 @@
+services:
+  backend:
+    build:
+      context: ../springapp
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:?Set SPRING_DATASOURCE_URL in the server environment}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:?Set SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD}
+      APP_AUTH_SECRET: ${APP_AUTH_SECRET:?Set a strong APP_AUTH_SECRET}
+      APP_FRONTEND_URL: https://${NEOBANK_DOMAIN:?Set NEOBANK_DOMAIN}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: ${SPRING_JPA_HIBERNATE_DDL_AUTO:-validate}
+    expose:
+      - "8080"
+    networks:
+      - neobank
+
+  frontend:
+    build:
+      context: ../angularapp
+      dockerfile: Dockerfile.aws
+      args:
+        BACKEND_API_URL: https://${NEOBANK_DOMAIN:?Set NEOBANK_DOMAIN}
+    restart: unless-stopped
+    environment:
+      PORT: "4000"
+      NODE_ENV: production
+    expose:
+      - "4000"
+    depends_on:
+      - backend
+    networks:
+      - neobank
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      NEOBANK_DOMAIN: ${NEOBANK_DOMAIN:?Set NEOBANK_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - neobank
+
+networks:
+  neobank:
+
+volumes:
+  caddy_data:
+  caddy_config:
